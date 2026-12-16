@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global Life</title>
+  <style>
+    body { margin:0; overflow:hidden; font-family:Arial; }
+    #hud {
+      position:fixed; top:15px; left:15px;
+      color:white; background:#0009;
+      padding:12px; border-radius:10px;
+    }
+    #controls {
+      position:fixed; bottom:25px; left:0;
+      width:100%; display:flex;
+      justify-content:center; gap:12px;
+    }
+    button {
+      padding:18px; border:0; border-radius:12px;
+      background:#222c; color:white; font-size:18px;
+    }
+  </style>
+</head>
+<body>
+<div id="hud">GLOBAL LIFE 🌍<br>First City – Prototype</div>
+<div id="controls">
+  <button id="left">◀</button>
+  <button id="forward">▲</button>
+  <button id="back">▼</button>
+  <button id="right">▶</button>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 35, 110);
+
+const camera = new THREE.PerspectiveCamera(
+  65, innerWidth/innerHeight, 0.1, 300
+);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x555566,2));
+
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(20,35,15);
+sun.castShadow = true;
+scene.add(sun);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200,200),
+  new THREE.MeshStandardMaterial({color:0x477447})
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Roads
+function road(x,z,w,d) {
+  const r = new THREE.Mesh(
+    new THREE.BoxGeometry(w,0.08,d),
+    new THREE.MeshStandardMaterial({color:0x303238})
+  );
+  r.position.set(x,0.05,z);
+  scene.add(r);
+}
+road(0,0,12,180);
+road(0,0,180,12);
+
+// City buildings
+for(let x=-45;x<=45;x+=15) {
+  for(let z=-45;z<=45;z+=15) {
+    if(Math.abs(x)<10 || Math.abs(z)<10) continue;
+
+    const h = 7 + Math.random()*22;
+    const building = new THREE.Mesh(
+      new THREE.BoxGeometry(9,h,9),
+      new THREE.MeshStandardMaterial({
+        color:new THREE.Color().setHSL(
+          0.55 + Math.random()*0.1,0.15,0.35
+        )
+      })
+    );
+    building.position.set(x,h/2,z);
+    building.castShadow = true;
+    scene.add(building);
+  }
+}
+
+// Player
+const player = new THREE.Group();
+const body = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.55,1.1,4,8),
+  new THREE.MeshStandardMaterial({color:0x1769aa})
+);
+body.position.y = 1.1;
+body.castShadow = true;
+player.add(body);
+player.position.set(0,0,15);
+scene.add(player);
+
+// Controls
+const keys = {};
+const directions = {
+  left:"ArrowLeft", right:"ArrowRight",
+  forward:"ArrowUp", back:"ArrowDown"
+};
+
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+for(const [id,key] of Object.entries(directions)) {
+  const button=document.getElementById(id);
+  button.addEventListener("pointerdown",e=>{
+    e.preventDefault(); keys[key.toLowerCase()]=true;
+  });
+  button.addEventListener("pointerup",()=>keys[key.toLowerCase()]=false);
+  button.addEventListener("pointerleave",()=>keys[key.toLowerCase()]=false);
+  button.addEventListener("pointercancel",()=>keys[key.toLowerCase()]=false);
+}
+
+camera.position.set(0,6,25);
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const speed=0.16;
+  if(keys["arrowup"] || keys["w"]) player.position.z-=speed;
+  if(keys["arrowdown"] || keys["s"]) player.position.z+=speed;
+  if(keys["arrowleft"] || keys["a"]) player.position.x-=speed;
+  if(keys["arrowright"] || keys["d"]) player.position.x+=speed;
+
+  camera.position.lerp(
+    new THREE.Vector3(
+      player.position.x,
+      player.position.y+6,
+      player.position.z+11
+    ),0.08
+  );
+  camera.lookAt(player.position.x,player.position.y+1,player.position.z);
+
+  renderer.render(scene,camera);
+}
+animate();
+
+addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
